@@ -1,0 +1,368 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Per-user settings profile storing timezone and spaced-repetition interval preferences.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the profile owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "timezone": {
+          "type": "string",
+          "description": "User's IANA timezone identifier (e.g. America/New_York).",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^[a-zA-Z0-9_/+\\-]+$"
+        },
+        "reviewIntervals": {
+          "type": "object",
+          "description": "Custom spaced-repetition interval lengths in days (strictly increasing integers >= 1).",
+          "properties": {
+            "again": { "type": "integer", "minimum": 1, "maximum": 3650 },
+            "hard": { "type": "integer", "minimum": 1, "maximum": 3650 },
+            "good": { "type": "integer", "minimum": 1, "maximum": 3650 },
+            "easy": { "type": "integer", "minimum": 1, "maximum": 3650 }
+          },
+          "required": ["again", "hard", "good", "easy"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was last updated."
+        }
+      },
+      "required": ["ownerId", "timezone", "createdAt", "updatedAt"]
+    },
+    "Folder": {
+      "title": "Folder",
+      "description": "A user-owned folder that groups related flashcard decks.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the folder owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Display name of the folder.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "description": {
+          "type": "string",
+          "description": "Optional short description for the folder.",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "iconType": {
+          "type": "string",
+          "enum": ["material", "emoji", "ascii"],
+          "description": "Type of folder icon: Material Symbols Rounded name, emoji, or short ASCII/Unicode symbol."
+        },
+        "iconValue": {
+          "type": "string",
+          "description": "Material symbol ligature name, emoji, or short symbol stored verbatim.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "stats": {
+          "type": "object",
+          "description": "Cached per-folder summary counts keyed by local calendar date for instant Home and Study filtering.",
+          "properties": {
+            "deckCount": { "type": "integer", "minimum": 0 },
+            "cardCount": { "type": "integer", "minimum": 0 },
+            "dueCount": { "type": "integer", "minimum": 0 },
+            "againCount": { "type": "integer", "minimum": 0 },
+            "hardCount": { "type": "integer", "minimum": 0 },
+            "goodCount": { "type": "integer", "minimum": 0 },
+            "easyCount": { "type": "integer", "minimum": 0 },
+            "summaryDateKey": {
+              "type": "string",
+              "minLength": 10,
+              "maxLength": 10,
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            }
+          }
+        },
+        "shelfCount": {
+          "type": "integer",
+          "description": "Number of shelves configured on the folder's bookshelf Deck screen.",
+          "minimum": 1,
+          "maximum": 50
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the folder was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the folder was last updated."
+        }
+      },
+      "required": ["ownerId", "name", "description", "iconType", "iconValue", "createdAt", "updatedAt"]
+    },
+    "Deck": {
+      "title": "Deck",
+      "description": "A flashcard deck nested inside a user-owned folder.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the deck owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "folderId": {
+          "type": "string",
+          "description": "Document ID of the parent folder.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Display name of the deck.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "description": {
+          "type": "string",
+          "description": "Optional short description for the deck.",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "color": {
+          "type": "string",
+          "description": "Hex color of the matte book spine on the bookshelf.",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "bookHeight": {
+          "type": "integer",
+          "description": "Fixed height in dp/px assigned to the book spine when created.",
+          "minimum": 200,
+          "maximum": 280
+        },
+        "titleFont": {
+          "type": "string",
+          "enum": [
+            "Inter",
+            "Playfair Display",
+            "Cinzel",
+            "Lora",
+            "Bebas Neue",
+            "Caveat"
+          ],
+          "description": "Offline-bundled font family used for the vertical deck title label on the book spine."
+        },
+        "titleStyle": {
+          "type": "object",
+          "description": "Per-deck customizable styling for the vertical book spine title label.",
+          "properties": {
+            "bgColor": {
+              "type": "string",
+              "minLength": 7,
+              "maxLength": 7,
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "transparency": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "textColor": {
+              "type": "string",
+              "minLength": 7,
+              "maxLength": 7,
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "fontSize": {
+              "type": "integer",
+              "minimum": 10,
+              "maximum": 20
+            },
+            "position": {
+              "type": "string",
+              "enum": ["top", "center", "bottom"]
+            }
+          },
+          "required": ["bgColor", "transparency", "textColor", "fontSize", "position"]
+        },
+        "coverImage": {
+          "type": ["string", "null"],
+          "maxLength": 140000,
+          "pattern": "^data:image/webp;base64,[A-Za-z0-9+/=]+$",
+          "description": "Optional compressed WebP data URL (under 100 KB, ~300x700) used as the book spine cover background."
+        },
+        "shelfIndex": {
+          "type": "integer",
+          "description": "Zero-based shelf index holding this deck book.",
+          "minimum": 0,
+          "maximum": 49
+        },
+        "position": {
+          "type": "integer",
+          "description": "Zero-based left-to-right ordering position on the shelf.",
+          "minimum": 0,
+          "maximum": 999
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the deck was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the deck was last updated."
+        }
+      },
+      "required": ["ownerId", "folderId", "name", "description", "createdAt", "updatedAt"]
+    },
+    "Flashcard": {
+      "title": "Flashcard",
+      "description": "A single question-and-answer flashcard nested inside a deck, with fixed-interval SRS metadata.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the flashcard owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "folderId": {
+          "type": "string",
+          "description": "Document ID of the ancestor folder.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "deckId": {
+          "type": "string",
+          "description": "Document ID of the parent deck.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "question": {
+          "type": "string",
+          "description": "Front side prompt or question text in Markdown (optional for series cards).",
+          "minLength": 0,
+          "maxLength": 5000
+        },
+        "answer": {
+          "type": "string",
+          "description": "Back side answer or explanation text in Markdown (optional for series, fillin, and multi cards).",
+          "minLength": 0,
+          "maxLength": 10000
+        },
+        "cardType": {
+          "type": "string",
+          "enum": ["standard", "yesno", "series", "fillin", "multi"],
+          "description": "Flashcard interaction type; defaults to standard when omitted."
+        },
+        "seriesItems": {
+          "type": "array",
+          "description": "Ordered list of items for series flashcards (minimum 2 items when cardType is series).",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "nextReviewAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp for the start of the day the card becomes due in the user's timezone."
+        },
+        "intervalDays": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3650,
+          "description": "Interval in days (0 for new cards; 1..3650 after review based on user reviewIntervals)."
+        },
+        "lastReviewedAt": {
+          "type": ["string", "null"],
+          "format": "date-time",
+          "description": "Server timestamp of the most recent review, or null if never reviewed."
+        },
+        "lastRating": {
+          "type": ["string", "null"],
+          "enum": ["again", "hard", "good", "easy", null],
+          "description": "Most recent review rating, or null if never reviewed."
+        },
+        "reviewCount": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Total number of times the card has been reviewed."
+        },
+        "lapseCount": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Total number of times the user rated the card Again."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the card was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the card was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "folderId",
+        "deckId",
+        "question",
+        "answer",
+        "nextReviewAt",
+        "intervalDays",
+        "lastReviewedAt",
+        "lastRating",
+        "reviewCount",
+        "lapseCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Per-user profile document storing timezone and review interval preferences."
+    },
+    "/users/{userId}/folders/{folderId}": {
+      "schema": { "$ref": "#/entities/Folder" },
+      "description": "Per-user flashcard folders collection."
+    },
+    "/users/{userId}/folders/{folderId}/decks/{deckId}": {
+      "schema": { "$ref": "#/entities/Deck" },
+      "description": "Flashcard decks belonging to a user's folder."
+    },
+    "/users/{userId}/folders/{folderId}/decks/{deckId}/cards/{cardId}": {
+      "schema": { "$ref": "#/entities/Flashcard" },
+      "description": "Individual question-and-answer flashcards belonging to a user's deck."
+    }
+  }
+}
